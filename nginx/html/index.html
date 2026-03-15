@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <title>商品秒杀系统 - 测试页</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+
+    input {
+      margin: 5px;
+    }
+
+    pre {
+      background: #f5f5f5;
+      padding: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>用户注册测试</h1>
+  <div>
+    <input id="username" placeholder="用户名" value="user1">
+    <input id="password" placeholder="密码" value="123456" type="password">
+    <button onclick="register()">注册</button>
+  </div>
+  <pre id="result"></pre>
+
+  <script>
+    function register() {
+      const body = {
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+      };
+      fetch('/api/users/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(r => r.json())
+        .then(data => {
+          document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        }).catch(err => {
+          document.getElementById('result').textContent = err.toString();
+        });
+    }
+  </script>
+</body>
+
+</html>
