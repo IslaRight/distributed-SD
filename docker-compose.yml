@@ -1,22 +1,51 @@
 version: "3.9"
 
 services:
-  mysql:
+  # MySQL 主库（写操作）
+  mysql-master:
     image: mysql:8.0
-    container_name: mysql-inventory
+    container_name: mysql-master
     environment:
       MYSQL_ROOT_PASSWORD: 123456
       MYSQL_DATABASE: inventory_seckill
-    command: --default-authentication-plugin=mysql_native_password
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --default-authentication-plugin=mysql_native_password
     ports:
-      - "3307:3306"
+      - "3306:3306"
     volumes:
       - ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
-      - mysql_data:/var/lib/mysql
+      - mysql-master-data:/var/lib/mysql
     networks:
       - app-net
     restart: unless-stopped
 
+  # MySQL 从库（读操作）
+  mysql-slave:
+    image: mysql:8.0
+    container_name: mysql-slave
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+    command:
+      - --server-id=2
+      - --relay-log=relay-log
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --read-only=1
+      - --default-authentication-plugin=mysql_native_password
+    ports:
+      - "3307:3306"
+    depends_on:
+      - mysql-master
+    volumes:
+      - mysql-slave-data:/var/lib/mysql
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  # Redis 缓存
   redis:
     image: redis:7-alpine
     container_name: redis-cache
@@ -29,16 +58,21 @@ services:
       - app-net
     restart: unless-stopped
 
+  # 应用实例 1
   app1:
     build: .
     container_name: app1
     depends_on:
-      - mysql
+      - mysql-master
+      - mysql-slave
       - redis
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 123456
+      SPRING_DATASOURCE_MASTER_URL: jdbc:mysql://mysql-master:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+      SPRING_DATASOURCE_MASTER_USERNAME: root
+      SPRING_DATASOURCE_MASTER_PASSWORD: 123456
+      SPRING_DATASOURCE_SLAVE_URL: jdbc:mysql://mysql-slave:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+      SPRING_DATASOURCE_SLAVE_USERNAME: root
+      SPRING_DATASOURCE_SLAVE_PASSWORD: 123456
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_DATABASE: 0
@@ -49,19 +83,24 @@ services:
       - app-net
     restart: unless-stopped
 
+  # 应用实例 2
   app2:
     build: .
     container_name: app2
     depends_on:
-      - mysql
+      - mysql-master
+      - mysql-slave
       - redis
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 123456
-      SPRING_REDIS_HOST: redis
-      SPRING_REDIS_PORT: 6379
-      SPRING_REDIS_DATABASE: 0
+      SPRING_DATASOURCE_MASTER_URL: jdbc:mysql://mysql-master:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+      SPRING_DATASOURCE_MASTER_USERNAME: root
+      SPRING_DATASOURCE_MASTER_PASSWORD: 123456
+      SPRING_DATASOURCE_SLAVE_URL: jdbc:mysql://mysql-slave:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+      SPRING_DATASOURCE_SLAVE_USERNAME: root
+      SPRING_DATASOURCE_SLAVE_PASSWORD: 123456
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_DATABASE: 0
       SERVER_PORT: 8080
     ports:
       - "8082:8080"
@@ -69,6 +108,7 @@ services:
       - app-net
     restart: unless-stopped
 
+  # Nginx 负载均衡
   nginx:
     image: nginx:1.27
     container_name: nginx-lb
@@ -85,7 +125,8 @@ services:
     restart: unless-stopped
 
 volumes:
-  mysql_data:
+  mysql-master-data:
+  mysql-slave-data:
   redis_data:
 
 networks:

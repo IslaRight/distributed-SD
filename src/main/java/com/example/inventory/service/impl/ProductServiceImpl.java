@@ -1,5 +1,6 @@
 package com.example.inventory.service.impl;
 
+import com.baomidou.dynamic.datasource.annotation.DS;
 import com.example.inventory.dto.ProductVO;
 import com.example.inventory.entity.Product;
 import com.example.inventory.mapper.ProductMapper;
@@ -24,6 +25,7 @@ public class ProductServiceImpl implements ProductService {
     private static final long CACHE_EXPIRE_TIME = 3600; // 1小时
 
     @Override
+    @DS("slave")  // 读操作使用从库
     public ProductVO getProductDetail(Long productId) {
         String cacheKey = PRODUCT_CACHE_KEY + productId;
 
