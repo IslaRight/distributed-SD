@@ -58,6 +58,39 @@ services:
       - app-net
     restart: unless-stopped
 
+
+  # Zookeeper (Kafka 依赖)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  # Kafka
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    networks:
+      - app-net
+    restart: unless-stopped
+
   # 应用实例 1
   app1:
     build: .
@@ -66,6 +99,7 @@ services:
       - mysql-master
       - mysql-slave
       - redis
+      - kafka
     environment:
       SPRING_DATASOURCE_MASTER_URL: jdbc:mysql://mysql-master:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
       SPRING_DATASOURCE_MASTER_USERNAME: root
@@ -76,6 +110,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_DATABASE: 0
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SERVER_PORT: 8080
     ports:
       - "8081:8080"
@@ -91,6 +126,7 @@ services:
       - mysql-master
       - mysql-slave
       - redis
+      - kafka
     environment:
       SPRING_DATASOURCE_MASTER_URL: jdbc:mysql://mysql-master:3306/inventory_seckill?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
       SPRING_DATASOURCE_MASTER_USERNAME: root
@@ -101,6 +137,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_DATABASE: 0
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SERVER_PORT: 8080
     ports:
       - "8082:8080"
@@ -123,6 +160,8 @@ services:
     networks:
       - app-net
     restart: unless-stopped
+
+
 
 volumes:
   mysql-master-data:

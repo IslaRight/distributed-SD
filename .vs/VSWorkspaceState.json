@@ -1,0 +1,16 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\src",
+    "\\src\\main",
+    "\\src\\main\\java",
+    "\\src\\main\\java\\com",
+    "\\src\\main\\java\\com\\example",
+    "\\src\\main\\java\\com\\example\\inventory",
+    "\\src\\main\\java\\com\\example\\inventory\\mapper",
+    "\\src\\main\\java\\com\\example\\inventory\\service\\impl",
+    "\\src\\main\\java\\com\\example\\inventory\\util"
+  ],
+  "SelectedNode": "\\src\\main\\java\\com\\example\\inventory\\mapper\\OrderMapper.java",
+  "PreviewInSolutionExplorer": false
+}
