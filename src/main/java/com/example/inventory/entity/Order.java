@@ -7,12 +7,12 @@ import java.time.LocalDateTime;
 @Data
 public class Order {
     private Long id;
-    private Long orderNo;           // 雪花算法生成的订单号
+    private Long orderNo;
     private Long userId;
     private Long productId;
     private Integer quantity;
     private BigDecimal totalPrice;
-    private String status;          // PENDING, SUCCESS, FAILED, CANCELLED
+    private String status;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }
